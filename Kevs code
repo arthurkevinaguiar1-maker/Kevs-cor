@@ -1,0 +1,60 @@
+const express = require("express");
+const fs = require("fs");
+const app = express();
+
+app.use(express.json());
+
+// Rota para receber localização
+app.post("/salvar", (req, res) => {
+    const dados = req.body;
+
+    const log = {
+        latitude: dados.latitude,
+        longitude: dados.longitude,
+        accuracy: dados.accuracy,
+        timestamp: dados.timestamp,
+        recebidoEm: new Date().toISOString()
+    };
+
+    // Salva no arquivo
+    const BD = "localizacoes.json";
+
+    let lista = [];
+    if (fs.existsSync(BD)) {
+        lista = JSON.parse(fs.readFileSync(BD, "utf8"));
+    }
+
+    lista.push(log);
+    fs.writeFileSync(BD, JSON.stringify(lista, null, 2));
+
+    res.json({ status: "ok", recebido: log });
+});
+
+// Rota para visualizar as localizações
+app.get("/listar", (req, res) => {
+    if (!fs.existsSync("localizacoes.json")) {
+        return res.send("<h1>Nenhuma localização recebida ainda</h1>");
+    }
+
+    const dados = JSON.parse(fs.readFileSync("localizacoes.json", "utf8"));
+
+    let html = "<h1>Localizações recebidas</h1><ul>";
+    dados.forEach(l => {
+        html += `<li>
+            Latitude: ${l.latitude}<br>
+            Longitude: ${l.longitude}<br>
+            Precisão: ${l.accuracy}<br>
+            Recebido em: ${l.recebidoEm}<br><br>
+        </li>`;
+    });
+    html += "</ul>";
+
+    res.send(html);
+});
+
+app.get("/", (req, res) => {
+    res.send("Servidor funcionando! Use /listar para ver os dados.");
+});
+
+const PORTA = process.env.PORT || 3000;
+app.listen(PORTA, () => console.log("Servidor rodando na porta", PORTA));
